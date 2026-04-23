@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Transcripts and personal data
+transcript.json
+opus3_messages/
+*.log
+
+# Environment
+.env

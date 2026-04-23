@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Claude Hotline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 16px;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        h1 {
+            font-size: 1.3rem;
+            opacity: 0.9;
+        }
+
+        .model-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        .model-select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            max-width: 85%;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: #4a5568;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant {
+            background: #2d3748;
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.system {
+            background: transparent;
+            text-align: center;
+            opacity: 0.6;
+            font-size: 0.85rem;
+            max-width: 100%;
+        }
+
+        .message.error {
+            background: rgba(245, 101, 101, 0.2);
+            border: 1px solid rgba(245, 101, 101, 0.5);
+            color: #fc8181;
+            margin-right: auto;
+        }
+
+        .message .model-tag {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: none;
+            min-height: 52px;
+            max-height: 150px;
+            line-height: 1.4;
+        }
+
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: rgba(0, 217, 255, 0.6);
+        }
+
+        .send-btn {
+            padding: 14px 24px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: #1a1a2e;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: #2d3748;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            margin-right: auto;
+            margin-bottom: 16px;
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            margin-right: 4px;
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; margin-right: 0; }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .history-badge {
+            font-size: 0.75rem;
+            background: rgba(0, 217, 255, 0.2);
+            color: #00d9ff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Claude Hotline <span class="history-badge" id="historyBadge"></span></h1>
+            <select class="model-select" id="modelSelect">
+                {% for model in models %}
+                <option value="{{ model.id }}">{{ model.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="chat-container" id="chat">
+            <div class="typing-indicator" id="typing">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <textarea id="input" placeholder="Type a message..." rows="1"></textarea>
+            </div>
+            <button class="send-btn" id="sendBtn">Send</button>
+        </div>
+
+        <div class="actions">
+            <button class="clear-btn" id="clearBtn">Clear Chat</button>
+        </div>
+    </div>
+
+    <script>
+        const chat = document.getElementById('chat');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const modelSelect = document.getElementById('modelSelect');
+        const typing = document.getElementById('typing');
+        const historyBadge = document.getElementById('historyBadge');
+
+        // Auto-resize textarea
+        input.addEventListener('input', () => {
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 150) + 'px';
+        });
+
+        // Send on Enter (Shift+Enter for newline)
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        function addMessage(text, type, modelName = null) {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.textContent = text;
+
+            if (modelName && type === 'assistant') {
+                const tag = document.createElement('span');
+                tag.className = 'model-tag';
+                tag.textContent = modelName;
+                msg.appendChild(tag);
+            }
+
+            // Insert before typing indicator
+            chat.insertBefore(msg, typing);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+
+                if (data.messages && data.messages.length > 0) {
+                    historyBadge.textContent = `${data.messages.length} messages`;
+
+                    for (const msg of data.messages) {
+                        if (msg.role === 'user') {
+                            addMessage(msg.content, 'user');
+                        } else {
+                            addMessage(msg.content, 'assistant');
+                        }
+                    }
+
+                    addMessage('Loaded existing conversation', 'system');
+                } else {
+                    historyBadge.textContent = 'new';
+                    addMessage('Connected to Claude Hotline', 'system');
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+                addMessage('Connected (could not load history)', 'system');
+            }
+        }
+
+        async function sendMessage() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            const model = modelSelect.value;
+            const modelName = modelSelect.options[modelSelect.selectedIndex].text;
+
+            addMessage(text, 'user');
+            input.value = '';
+            input.style.height = 'auto';
+
+            sendBtn.disabled = true;
+            typing.classList.add('show');
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, model: model })
+                });
+
+                const data = await response.json();
+
+                typing.classList.remove('show');
+
+                if (response.ok) {
+                    addMessage(data.text, 'assistant', modelName);
+                } else {
+                    addMessage(`Error: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                typing.classList.remove('show');
+                addMessage(`Error: ${error.message}`, 'error');
+            }
+
+            sendBtn.disabled = false;
+            input.focus();
+        }
+
+        clearBtn.addEventListener('click', async () => {
+            if (!confirm('Clear the conversation? This affects the desktop app too.')) {
+                return;
+            }
+            try {
+                await fetch('/clear', { method: 'POST' });
+                // Remove all messages except typing indicator
+                const messages = chat.querySelectorAll('.message');
+                messages.forEach(m => m.remove());
+                historyBadge.textContent = 'cleared';
+                addMessage('Conversation cleared', 'system');
+            } catch (error) {
+                console.error('Error clearing:', error);
+            }
+        });
+
+        // Load history on page load
+        loadHistory();
+
+        // Focus input on load
+        input.focus();
+    </script>
+</body>
+</html>
